@@ -1,164 +1,212 @@
-let username="", role="", college="";
+let username="", college="", role="";
 let registrations=[];
-let events=[
-  {name:"Cultural Fest", date:"10th April", location:"Auditorium", desc:"Annual cultural festival", status:"Active", img:"https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcSiTbsn0CMCeIXmUy330r8nuVTjU6jOybFppQ&s"},
-  {name:"Tech Talk", date:"15th April", location:"Lab 101", desc:"AI and ML session", status:"Active", img:"https://images.unsplash.com/photo-1519389950473-47ba0277781c"},
-  {name:"Sports Meet", date:"20th April", location:"Playground", desc:"Annual sports meet", status:"Active", img:"https://imgv2-2-f.scribdassets.com/img/document/975124249/original/6c7373f92c/1?v=1"}
-];
-
 let selectedEvent="";
 
-// ===== LOGIN =====
+let events=[
+  {name:"Cultural Fest", date:"10 Apr", location:"Hall", desc:"Fun Event", status:"Active", img:"https://picsum.photos/300/200"},
+  {name:"Tech Talk", date:"15 Apr", location:"Lab", desc:"AI Event", status:"Active", img:"https://picsum.photos/301/200"}
+];
+
+// LOGIN
 function loginUser(){
   username=document.getElementById("username").value;
   college=document.getElementById("college").value;
   role=document.getElementById("role").value;
-  if(!username || !college){ alert("Enter name & college!"); return;}
+
+  if(!username || !college){ showToast("Enter details"); return;}
+
   document.getElementById("login").classList.add("d-none");
-  role==="student"? showStudentDashboard(): showAdminDashboard();
-}
 
-// ===== STUDENT DASHBOARD =====
-function showStudentDashboard(){ document.getElementById("studentDashboard").classList.remove("d-none"); renderEvents(); renderMyRegistrations(); }
+  document.getElementById("navUser").innerText = username+" | "+college;
 
-function filterEvents(){
-  const filter=document.getElementById("eventSearch").value.toLowerCase();
-  const grid=document.getElementById("eventsGrid");
-  grid.innerHTML="";
-  events.filter(e=> e.name.toLowerCase().includes(filter) || e.date.includes(filter))
-        .forEach((event,index)=>renderEventCard(event,index));
-}
-
-function renderEvents(){
-  const grid=document.getElementById("eventsGrid");
-  grid.innerHTML="";
-  events.forEach((event,index)=>renderEventCard(event,index));
-}
-
-function renderEventCard(event,index){
-  const grid=document.getElementById("eventsGrid");
-  const card=document.createElement("div");
-  card.className="col-md-4 mb-4";
-  card.innerHTML=`<div class="card p-3 shadow-sm">
-    <img src="${event.img}" alt="${event.name}">
-    <h5 class="mt-2">${event.name}</h5>
-    <p>${event.date} | ${event.location}</p>
-    <p>${event.desc}</p>
-    <button class="btn btn-primary w-100" onclick="confirmRegistration('${event.name}')">Register</button>
-  </div>`;
-  grid.appendChild(card);
-}
-
-function confirmRegistration(eventName){
-  selectedEvent=eventName;
-  document.getElementById("modalBody").innerText=`Do you want to register for ${eventName}?`;
-  const modal=new bootstrap.Modal(document.getElementById("confirmModal"));
-  modal.show();
-  document.getElementById("confirmBtn").onclick=function(){
-    registrations.push({name:username,event:selectedEvent});
-    alert(`Registered for ${selectedEvent}`);
-    modal.hide();
-    renderMyRegistrations();
-  };
-}
-
-function renderMyRegistrations(){
-  const list=document.getElementById("myRegistrations");
-  list.innerHTML="";
-  registrations.filter(r=>r.name===username).forEach(r=>{
-    const li=document.createElement("li");
-    li.className="list-group-item";
-    li.innerText=`${r.event}`;
-    list.appendChild(li);
-  });
-}
-
-// ===== ADMIN DASHBOARD =====
-function showAdminDashboard(){
-  document.getElementById("adminDashboard").classList.remove("d-none");
-  updateEventTable(); updateRegistrationTable(); updateStats();
-}
-
-function addEvent(){
-  const name=document.getElementById("eventName").value;
-  const date=document.getElementById("eventDate").value;
-  const location=document.getElementById("eventLocation").value;
-  const desc=document.getElementById("eventDesc").value;
-  const img=document.getElementById("eventImg").value||"https://via.placeholder.com/300x150";
-  if(!name||!date||!location||!desc){ alert("Fill all fields"); return;}
-  events.push({name,date,location,desc,status:"Active", img});
-  clearEventInputs();
-  updateEventTable(); updateStats(); renderEvents();
-}
-
-function clearEventInputs(){
-  document.getElementById("eventName").value="";
-  document.getElementById("eventDate").value="";
-  document.getElementById("eventLocation").value="";
-  document.getElementById("eventDesc").value="";
-  document.getElementById("eventImg").value="";
-}
-
-function updateEventTable(){
-  const tbody=document.querySelector("#eventTable tbody");
-  tbody.innerHTML="";
-  events.forEach((e,index)=>{
-    const tr=document.createElement("tr");
-    tr.innerHTML=`<td>${e.name}</td>
-      <td>${e.date}</td>
-      <td>${e.location}</td>
-      <td>${e.status}</td>
-      <td>
-        <button class="btn btn-sm btn-warning me-1" onclick="editEvent(${index})">Edit</button>
-        <button class="btn btn-sm btn-danger me-1" onclick="deleteEvent(${index})">Delete</button>
-        <button class="btn btn-sm btn-info me-1" onclick="toggleStatus(${index})">Toggle Status</button>
-        <button class="btn btn-sm btn-secondary" onclick="viewStudents('${e.name}')">View Students</button>
-      </td>`;
-    tbody.appendChild(tr);
-  });
-}
-
-function editEvent(index){
-  const e=events[index];
-  const newName=prompt("Event name:",e.name);
-  const newDate=prompt("Event date:",e.date);
-  const newLocation=prompt("Location:",e.location);
-  const newDesc=prompt("Description:",e.desc);
-  const newImg=prompt("Image URL:",e.img);
-  if(newName && newDate && newLocation && newDesc && newImg){
-    e.name=newName;e.date=newDate;e.location=newLocation;e.desc=newDesc;e.img=newImg;
-    updateEventTable(); renderEvents();
+  if(role==="student"){
+    document.getElementById("studentDashboard").classList.remove("d-none");
+    document.getElementById("welcomeText").innerText = "Welcome "+username+" ("+college+")";
+    renderEvents();
+  } else {
+    document.getElementById("adminDashboard").classList.remove("d-none");
+    updateTable();
+    updateStats();
   }
 }
 
-function deleteEvent(index){ if(confirm("Delete this event?")){events.splice(index,1); updateEventTable(); updateStats(); renderEvents();} }
-function toggleStatus(index){ events[index].status=events[index].status==="Active"?"Completed":"Active"; updateEventTable(); }
+// RENDER EVENTS
+function renderEvents(){
+  const grid=document.getElementById("eventsGrid");
+  grid.innerHTML="";
 
-function viewStudents(eventName){
-  const studentList=registrations.filter(r=>r.event===eventName).map(r=>r.name).join(", ");
-  alert(`Students registered for ${eventName}: ${studentList||"None"}`);
-  updateRegistrationTable();
-}
+  events.forEach(e=>{
+    let badge = e.status==="Active" ? "badge-active" : "badge-completed";
 
-function updateRegistrationTable(){
-  const tbody=document.querySelector("#registrationTable tbody");
-  tbody.innerHTML="";
-  registrations.forEach(r=>{
-    const tr=document.createElement("tr");
-    tr.innerHTML=`<td>${r.name}</td><td>${r.event}</td>`;
-    tbody.appendChild(tr);
+    grid.innerHTML+=`
+    <div class="col-md-4 mb-4">
+      <div class="card p-3">
+        <img src="${e.img}">
+        <h5 class="mt-2">${e.name}</h5>
+        <span class="badge ${badge}">${e.status}</span>
+        <p>${e.date} | ${e.location}</p>
+        <button class="btn btn-primary w-100"
+        ${e.status==="Completed"?"disabled":""}
+        onclick="openModal('${e.name}')">
+        ${e.status==="Completed"?"Closed":"Register"}
+        </button>
+      </div>
+    </div>`;
   });
 }
 
-function updateStats(){
-  document.getElementById("totalEvents").innerText=events.length;
-  document.getElementById("totalRegs").innerText=registrations.length;
+// SEARCH
+function filterEvents(){
+  let val=document.getElementById("eventSearch").value.toLowerCase();
+  document.querySelectorAll("#eventsGrid .col-md-4").forEach(card=>{
+    card.style.display = card.innerText.toLowerCase().includes(val) ? "" : "none";
+  });
 }
 
+// MODAL
+function openModal(name){
+  selectedEvent=name;
+  document.getElementById("modalText").innerText="Register for "+name+" ?";
+  let modal=new bootstrap.Modal(document.getElementById("confirmModal"));
+  modal.show();
+
+  document.getElementById("confirmBtn").onclick=function(){
+    registrations.push({
+  user: username,
+  event: selectedEvent.trim()
+});
+
+    showToast("Registered!");
+    modal.hide();
+    showMyEvents();
+  };
+}
+
+// MY EVENTS
+function showMyEvents(){
+  let list=document.getElementById("myRegistrations");
+  list.innerHTML="";
+  registrations.filter(r=>r.user===username).forEach(r=>{
+    list.innerHTML+=`<li class="list-group-item">${r.event}</li>`;
+  });
+}
+
+// ADMIN ADD
+function addEvent(){
+  let e={
+    name:eventName.value,
+    date:eventDate.value,
+    location:eventLocation.value,
+    desc:eventDesc.value,
+    status:"Active",
+    img:eventImg.value || "https://picsum.photos/302/200"
+  };
+  events.push(e);
+  updateTable();
+  updateStats();
+  showToast("Event Added");
+}
+
+// TABLE
+function updateTable(){
+  let table=document.getElementById("eventTable");
+  table.innerHTML="";
+
+  events.forEach((e,i)=>{
+    table.innerHTML+=`
+    <tr>
+      <td>${e.name}</td>
+      <td>${e.date}</td>
+      <td>${e.status}</td>
+      <td>
+        <button onclick="editEvent(${i})" class="btn btn-sm btn-warning me-1">Edit</button>
+        <button onclick="viewParticipants('${e.name}')" class="btn btn-sm btn-secondary me-1">Participants</button>
+        <button onclick="toggle(${i})" class="btn btn-sm btn-info me-1">Toggle</button>
+        <button onclick="del(${i})" class="btn btn-sm btn-danger">Delete</button>
+      </td>
+    </tr>`;
+  });
+}
+
+
+// TOGGLE
+function toggle(i){
+  events[i].status = events[i].status==="Active"?"Completed":"Active";
+  updateTable();
+}
+
+// DELETE
+function del(i){
+  events.splice(i,1);
+  updateTable();
+  updateStats();
+}
+
+//Edit
+function editEvent(i){
+  let e = events[i];
+
+  let name = prompt("Edit Event Name:", e.name);
+  let date = prompt("Edit Date:", e.date);
+  let location = prompt("Edit Location:", e.location);
+  let desc = prompt("Edit Description:", e.desc);
+  let img = prompt("Edit Image URL:", e.img);
+
+  if(name && date && location && desc){
+    e.name = name;
+    e.date = date;
+    e.location = location;
+    e.desc = desc;
+    if(img) e.img = img;
+
+    updateTable();
+    renderEvents();
+    showToast("Event Updated ✅");
+  }
+}
+
+//participants
+function viewParticipants(eventName){
+  let users = registrations
+    .filter(r => r.event.trim() === eventName.trim())
+    .map(r => r.user);
+
+  let text = users.length 
+    ? users.map(u => "• " + u).join("<br>")
+    : "No participants yet ❌";
+
+  document.getElementById("modalText").innerHTML =
+    `<h5>${eventName}</h5><br>${text}`;
+
+  let modal = new bootstrap.Modal(document.getElementById("confirmModal"));
+  modal.show();
+}
+
+
+
+
+// STATS
+function updateStats(){
+  totalEvents.innerText=events.length;
+  totalRegs.innerText=registrations.length;
+}
+
+// CSV
 function downloadCSV(){
-  let csv="Name,Event\n";
-  registrations.forEach(r=>csv+=`${r.name},${r.event}\n`);
-  const blob=new Blob([csv],{type:"text/csv"});
-  const url=URL.createObjectURL(blob);
-  const a=document.createElement("a"); a.href=url; a.download="registrations.csv"; a.click();
+  let csv="User,Event\n";
+  registrations.forEach(r=>csv+=`${r.user},${r.event}\n`);
+  let blob=new Blob([csv]);
+  let a=document.createElement("a");
+  a.href=URL.createObjectURL(blob);
+  a.download="report.csv";
+  a.click();
+}
+
+// TOAST
+function showToast(msg){
+  let t=document.createElement("div");
+  t.className="toast";
+  t.innerText=msg;
+  document.getElementById("toastBox").appendChild(t);
+  setTimeout(()=>t.remove(),3000);
 }
